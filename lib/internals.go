@@ -111,6 +111,48 @@ func (m Mail2Most) containsSubject(profile int, mail Mail) bool {
 	return false
 }
 
+// notContainsFrom returns false if the mail's From matches any of the
+// configured NotFrom substrings, true otherwise (including when NotFrom is
+// empty, i.e. no exclusion configured).
+func (m Mail2Most) notContainsFrom(profile int, mail Mail) bool {
+	for _, from := range m.Config.Profiles[profile].Filter.NotFrom {
+		for _, mailfrom := range mail.From {
+			test := fmt.Sprintf("%s@%s", mailfrom.MailboxName, mailfrom.HostName)
+			if strings.Contains(test, from) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// notContainsTo returns false if the mail's To matches any of the
+// configured NotTo substrings, true otherwise (including when NotTo is
+// empty, i.e. no exclusion configured).
+func (m Mail2Most) notContainsTo(profile int, mail Mail) bool {
+	for _, to := range m.Config.Profiles[profile].Filter.NotTo {
+		for _, mailto := range mail.To {
+			test := fmt.Sprintf("%s@%s", mailto.MailboxName, mailto.HostName)
+			if strings.Contains(test, to) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// notContainsSubject returns false if the mail's Subject matches any of the
+// configured NotSubject substrings, true otherwise (including when
+// NotSubject is empty, i.e. no exclusion configured).
+func (m Mail2Most) notContainsSubject(profile int, mail Mail) bool {
+	for _, subj := range m.Config.Profiles[profile].Filter.NotSubject {
+		if strings.Contains(mail.Subject, subj) {
+			return false
+		}
+	}
+	return true
+}
+
 func (m Mail2Most) filterByTimeRange(profile int, mail Mail) (bool, error) {
 	if m.Config.Profiles[profile].Filter.TimeRange == "" {
 		return true, nil
@@ -128,7 +170,8 @@ func (m Mail2Most) filterByTimeRange(profile int, mail Mail) (bool, error) {
 }
 
 func (m Mail2Most) checkFilters(profile int, mail Mail) (bool, error) {
-	if m.containsFrom(profile, mail) && m.containsTo(profile, mail) && m.containsSubject(profile, mail) {
+	if m.containsFrom(profile, mail) && m.containsTo(profile, mail) && m.containsSubject(profile, mail) &&
+		m.notContainsFrom(profile, mail) && m.notContainsTo(profile, mail) && m.notContainsSubject(profile, mail) {
 		test, err := m.filterByTimeRange(profile, mail)
 		if err != nil {
 			return false, err

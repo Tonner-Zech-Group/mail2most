@@ -24,6 +24,7 @@ Filter emails from mail accounts and send them to mattermost.
 - Filter mails by From
 - Filter mails by To
 - Filter mails by Subject
+- Exclude mails by From/To/Subject (negation)
 - Filter mails by TimeRange
 - Mattermost broadcasts
 - Choose to post Subject and Body or Subject only

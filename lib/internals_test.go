@@ -136,6 +136,57 @@ func TestFilters(t *testing.T) {
 
 }
 
+func TestNotFilters(t *testing.T) {
+	m2m, err := New("../conf/mail2most.conf")
+	assert.Nil(t, err)
+
+	mail := Mail{
+		From:    []*imap.Address{&imap.Address{MailboxName: "test", HostName: "example.com"}},
+		To:      []*imap.Address{&imap.Address{MailboxName: "info", HostName: "example.com"}},
+		Subject: "i am an example subject",
+		Date:    time.Now(),
+	}
+
+	// no NotFrom/NotTo/NotSubject configured -> nothing gets excluded
+	assert.True(t, m2m.notContainsFrom(0, mail))
+	assert.True(t, m2m.notContainsTo(0, mail))
+	assert.True(t, m2m.notContainsSubject(0, mail))
+
+	m2m.Config.Profiles[0].Filter.NotFrom = []string{"test@example.com"}
+	assert.False(t, m2m.notContainsFrom(0, mail))
+	mail.From[0].MailboxName = "other"
+	assert.True(t, m2m.notContainsFrom(0, mail))
+	mail.From[0].MailboxName = "test"
+	m2m.Config.Profiles[0].Filter.NotFrom = []string{}
+
+	m2m.Config.Profiles[0].Filter.NotTo = []string{"info@example.com"}
+	assert.False(t, m2m.notContainsTo(0, mail))
+	mail.To[0].MailboxName = "other"
+	assert.True(t, m2m.notContainsTo(0, mail))
+	mail.To[0].MailboxName = "info"
+	m2m.Config.Profiles[0].Filter.NotTo = []string{}
+
+	m2m.Config.Profiles[0].Filter.NotSubject = []string{"example subject"}
+	assert.False(t, m2m.notContainsSubject(0, mail))
+	mail.Subject = "something else"
+	assert.True(t, m2m.notContainsSubject(0, mail))
+	mail.Subject = "i am an example subject"
+	m2m.Config.Profiles[0].Filter.NotSubject = []string{}
+
+	// checkFilters: an otherwise-matching mail is excluded once its sender
+	// is also in NotFrom, even though From/To/Subject still positively match
+	m2m.Config.Profiles[0].Filter.TimeRange = "24h"
+	test, err := m2m.checkFilters(0, mail)
+	assert.Nil(t, err)
+	assert.True(t, test)
+
+	m2m.Config.Profiles[0].Filter.NotFrom = []string{"test@example.com"}
+	test, err = m2m.checkFilters(0, mail)
+	assert.Nil(t, err)
+	assert.False(t, test)
+	m2m.Config.Profiles[0].Filter.NotFrom = []string{}
+}
+
 func TestWriteToFile(t *testing.T) {
 	data := make([][]uint32, 1)
 	err := writeToFile(data, "/tmp/delete.me")

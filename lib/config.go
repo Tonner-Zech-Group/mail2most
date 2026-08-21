@@ -44,6 +44,7 @@ type maildata struct {
 
 type filter struct {
 	Folders, From, To, Subject   []string
+	NotFrom, NotTo, NotSubject   []string
 	Unseen                       bool
 	TimeRange                    string
 	IgnoreMailErrorNotifications bool
